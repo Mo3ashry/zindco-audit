@@ -95,7 +95,11 @@ label.f{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px;font-wei
       <div class="row" style="margin-top:12px"><button class="btn pri" type="submit">Open with day pass</button></div>
       <div class="err" id="ePass"></div></form>
   </div>
-  <form class="card" id="fNew" hidden><h3>Set a new password</h3><label class="f" for="np">New password (at least 10 characters)</label><input type="password" id="np" autocomplete="new-password"><button class="btn pri" type="submit" style="margin-top:12px">Save password</button><div class="err" id="eNew"></div></form>
+  <form class="card" id="fMfa" hidden><h3 id="mfaH">Authenticator code</h3>
+  <div id="mfaEnroll" hidden><p>Scan this QR code with Google Authenticator or Microsoft Authenticator (Add account, then Scan a QR code). It is shown only during this setup.</p><img id="mfaQr" alt="QR code for the authenticator app" style="width:200px;height:200px;background:#fff;border-radius:8px;padding:6px"><p class="meta">Cannot scan? Enter this key in the app: <b id="mfaKey" style="font-family:ui-monospace,Consolas,monospace;word-break:break-all"></b></p></div>
+  <label class="f" for="mfaCode">6-digit code from the app</label><input type="text" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" style="max-width:200px;letter-spacing:4px;font-size:22px">
+  <div class="row" style="margin-top:12px"><button class="btn pri" type="submit">Verify</button><button class="btn lnk" type="button" id="mfaCancel">Cancel and sign out</button></div><div class="err" id="eMfa"></div></form>
+<form class="card" id="fNew" hidden><h3>Set a new password</h3><label class="f" for="np">New password (at least 10 characters)</label><input type="password" id="np" autocomplete="new-password"><button class="btn pri" type="submit" style="margin-top:12px">Save password</button><div class="err" id="eNew"></div></form>
 </section>
 <div class="wrap" id="app" hidden>
 <nav id="nav" aria-label="Sections"><button id="navT" aria-expanded="false">Sections <span>▾</span></button><div class="navin" id="navin"></div></nav>
@@ -437,12 +441,12 @@ async function start(){
   const{data:w}=await sb.rpc('hra_whoami',{p_token:tok});
   role=w?.role||null;
   if(role){enter();return}
-  if(session)showLogin('This account is not allowed to open the audit.');else showLogin('');
+  if(session){showLogin('');mfaGate()}else showLogin('');
 }
 $('#fOwner').addEventListener('submit',async e=>{e.preventDefault();$('#eOwner').textContent='';
   const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
   if(error){$('#eOwner').textContent=error.message;return}
-  const{data:w}=await sb.rpc('hra_whoami',{p_token:null});role=w?.role;if(role!=='owner'){$('#eOwner').textContent='This account is not allowed to open the audit.';await sb.auth.signOut();return}enter()});
+  mfaGate()});
 $('#signup').addEventListener('click',async()=>{const em=$('#em').value.trim(),pw=$('#pw').value;if(!em||pw.length<10){$('#eOwner').textContent='Enter your email and a password of at least 10 characters first.';return}
   const{error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
   $('#eOwner').innerHTML=error?esc(error.message):'<span class="ok">Check your email and confirm the account, then sign in here.</span>'});
@@ -450,6 +454,28 @@ $('#forgot').addEventListener('click',async()=>{const em=$('#em').value.trim();i
   const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$('#eOwner').innerHTML=error?esc(error.message):'<span class="ok">If the account exists, a reset link is on its way.</span>'});
 $('#fNew').addEventListener('submit',async e=>{e.preventDefault();const np=$('#np').value;if(np.length<10){$('#eNew').textContent='Use at least 10 characters.';return}
   const{error}=await sb.auth.updateUser({password:np});if(error){$('#eNew').textContent=error.message;return}$('#fNew').hidden=true;toast('Password saved');location.hash='';start()});
+let mfaFactor=null;
+async function mfaGate(){
+  $('#eOwner').textContent='';
+  const{data:aal}=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(aal?.currentLevel==='aal2'){const{data:w}=await sb.rpc('hra_whoami',{p_token:null});role=w?.role;if(role==='owner'){$('#fMfa').hidden=true;enter();return}$('#fPass').closest('.grid').hidden=false;$('#fOwner').hidden=false;$('#eOwner').textContent='This account is not allowed to open the audit.';await sb.auth.signOut();$('#fMfa').hidden=true;return}
+  const{data:f,error:fe}=await sb.auth.mfa.listFactors();if(fe){$('#eOwner').textContent=fe.message;return}
+  const done=(f.totp||[]).find(x=>x.status==='verified');
+  $('#fOwner').hidden=true;$('#fPass').closest('.grid').hidden=true;$('#fMfa').hidden=false;$('#mfaCode').value='';$('#eMfa').textContent='';
+  if(done){mfaFactor=done.id;$('#mfaH').textContent='Authenticator code';$('#mfaEnroll').hidden=true}
+  else{
+    for(const x of (f.all||[]).filter(x=>x.factor_type==='totp'&&x.status!=='verified'))await sb.auth.mfa.unenroll({factorId:x.id});
+    const{data:e,error}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'HR audit '+new Date().toISOString().slice(0,10)});
+    if(error){$('#eMfa').textContent=error.message;return}
+    mfaFactor=e.id;$('#mfaH').textContent='Set up your authenticator app (one time)';$('#mfaQr').src=e.totp.qr_code;$('#mfaKey').textContent=e.totp.secret;$('#mfaEnroll').hidden=false}
+  $('#mfaCode').focus();
+}
+$('#fMfa').addEventListener('submit',async e=>{e.preventDefault();$('#eMfa').textContent='';
+  const code=$('#mfaCode').value.replace(/\D/g,'');if(code.length!==6){$('#eMfa').textContent='Enter the 6 digits shown in the app.';return}
+  const{error}=await sb.auth.mfa.challengeAndVerify({factorId:mfaFactor,code});
+  if(error){$('#eMfa').textContent='That code did not work. Check the time on your phone and try the next code.';return}
+  $('#mfaEnroll').hidden=true;$('#mfaQr').removeAttribute('src');$('#mfaKey').textContent='';mfaGate()});
+$('#mfaCancel').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
 $('#fPass').addEventListener('submit',async e=>{e.preventDefault();$('#ePass').textContent='';
   const{data,error}=await sb.rpc('hra_redeem',{p_code:$('#pc').value.replace(/[^A-Za-z0-9]/g,'').toUpperCase()});
   if(error){$('#ePass').textContent=error.message;return}
