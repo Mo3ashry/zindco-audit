@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HR & Admin audit</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f3,#121416);--sf:light-dark(#fff,#1b1f22);--sf2:light-dark(#eef1ec,#23282b);--ink:light-dark(#1d2124,#e9ecea);--mut:light-dark(#5d6468,#a3abaf);--ln:light-dark(#dde1dc,#33393d);--g:#4a7c59;--gd:light-dark(#3a6447,#7fb38f);--g2:light-dark(#d6ead0,#253a2c);--bar:#2b2f33;--cu:#c4631f;
+--ok:light-dark(#1f7a3f,#7fd39a);--okb:light-dark(#dcf1e2,#1d3326);--of:light-dark(#1d6c7c,#7fc9d8);--ofb:light-dark(#d8eef2,#173238);--mi:light-dark(#b4501a,#f2a36b);--mib:light-dark(#fde2cf,#40281a);--ma:light-dark(#a8221b,#ff8d84);--mab:light-dark(#f9d2ce,#441d1b);--na:light-dark(#6b7275,#9aa2a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--bar);color:#f1f2f0;display:flex;align-items:center;gap:12px;padding:8px 16px;position:sticky;top:0;z-index:20;flex-wrap:wrap;min-height:60px}
+header .logo{background:#fff;border-radius:8px;padding:4px 8px;height:44px;display:flex;align-items:center}
+header .logo img{height:34px;display:block}
+header h1{font-size:17px;margin:0;line-height:1.2;font-weight:600}
+header h1 small{display:block;font-weight:400;color:#bfc5c2;font-size:13px}
+header .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#d9ddda}
+.dot{width:9px;height:9px;border-radius:50%;background:#888;display:inline-block}
+.hbtn{background:#3c4247;border:1px solid #50575c;color:#f1f2f0;border-radius:8px;padding:8px 12px;min-height:40px}
+.hbtn.pri{background:var(--g);border-color:var(--g)}
+@media(max-width:760px){header h1 small{display:none}}
+</style>
+<header>
+  <div class="logo"><img src="logo.png" alt="ZINDCO"></div>
+  <h1>HR & Admin audit: answers and report<small>Answers, grades and report</small></h1>
+  <span class="sp"></span>
+  <span class="pill" id="sync"><span class="dot"></span><span>Starting…</span></span>
+  <span class="pill" id="who"></span><button class="hbtn" id="reload" hidden>Refresh</button><button class="hbtn" id="out" hidden>Sign out</button><button class="hbtn pri" data-go="report" id="repbtn" hidden>Report</button>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);min-height:calc(100vh - 60px)}
+nav{border-right:1px solid var(--ln);background:var(--sf);padding:10px 8px 40px;position:sticky;top:60px;height:calc(100vh - 60px);overflow:auto}
+nav h3{font-size:12px;color:var(--mut);margin:14px 10px 4px;font-weight:600}
+nav button.nv{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:8px 10px;min-height:46px;align-items:center}
+nav button.nv b{color:var(--cu)}
+nav button.nv span{font-size:14px;line-height:1.3;font-weight:500}
+nav button.nv small{font-size:12px;color:var(--mut);white-space:nowrap}
+nav button.nv[aria-current=true]{background:var(--g2)}
+nav button.nv.pend span{color:var(--mut);text-decoration:line-through}
+main{padding:20px clamp(14px,3vw,36px) 100px;max-width:980px;width:100%;margin:0 auto}
+@media(max-width:800px){.wrap{grid-template-columns:minmax(0,1fr)}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--ln)}nav.shut .navin{display:none}#navT{display:flex!important}}
+#navT{display:none;width:100%;justify-content:space-between;align-items:center;border:1px solid var(--ln);background:var(--sf);border-radius:8px;padding:8px 12px;min-height:44px;font-weight:600}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:4px 0 6px}
+h3{font-size:18px;margin:22px 0 8px}
+.lead{color:var(--mut);margin:0 0 16px}
+.meta{font-size:13px;color:var(--mut)}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px;margin:12px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:8px 14px;min-height:44px;font-weight:500}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:13px}
+.btn.lnk{border:0;background:none;color:var(--gd);padding:4px 6px;min-height:34px;text-decoration:underline}
+input[type=text],input[type=date],textarea,select{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font-size:16px;width:100%}
+textarea{min-height:44px;resize:vertical}
+label.f{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px;font-weight:500}
+.cli{display:block;font-size:13px;color:var(--gd)}
+.cli b{font-weight:600}
+.gs{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap;background:var(--sf2);color:var(--mut)}
+.gs.ok{background:var(--okb);color:var(--ok)}.gs.ofi{background:var(--ofb);color:var(--of)}.gs.minor{background:var(--mib);color:var(--mi)}.gs.major{background:var(--mab);color:var(--ma)}.gs.done{background:var(--g2);color:var(--gd)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--bar);color:#fff;padding:10px 16px;border-radius:10px;z-index:50;display:none;max-width:90vw}
+</style>
+<style>
+#login{max-width:880px;margin:40px auto;padding:0 16px}
+#login .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+#login .card h3{margin-top:0}
+#login .err{color:var(--ma);font-size:14px;min-height:20px;margin-top:8px}
+#login .ok{color:var(--ok);font-size:14px}
+.code{font:700 30px/1.2 ui-monospace,Consolas,monospace;letter-spacing:2px;background:var(--sf2);border-radius:10px;padding:12px 16px;display:inline-block;margin:8px 0}
+.wrap[hidden]{display:none}
+</style>
+<section id="login" hidden>
+  <h2>HR & Admin internal audit</h2><p class="lead">Sign in to open the audit answers and report. The audit data is only shown after sign in.</p>
+  <div class="grid">
+    <form class="card" id="fOwner"><h3>Owner sign in</h3>
+      <label class="f" for="em">Email</label><input type="text" id="em" autocomplete="username" inputmode="email">
+      <label class="f" for="pw">Password</label><input type="password" id="pw" autocomplete="current-password">
+      <div class="row" style="margin-top:12px"><button class="btn pri" type="submit">Sign in</button><button class="btn lnk" type="button" id="signup">Create my owner account</button><button class="btn lnk" type="button" id="forgot">Forgot password</button></div>
+      <div class="err" id="eOwner"></div></form>
+    <form class="card" id="fPass"><h3>Day pass</h3><p class="meta">Got a code from the audit owner? It works once, on one device, and ends the same day.</p>
+      <label class="f" for="pc">Day pass code</label><input type="text" id="pc" autocomplete="off" placeholder="XXXXX-XXXXX" style="text-transform:uppercase">
+      <div class="row" style="margin-top:12px"><button class="btn pri" type="submit">Open with day pass</button></div>
+      <div class="err" id="ePass"></div></form>
+  </div>
+  <form class="card" id="fNew" hidden><h3>Set a new password</h3><label class="f" for="np">New password (at least 10 characters)</label><input type="password" id="np" autocomplete="new-password"><button class="btn pri" type="submit" style="margin-top:12px">Save password</button><div class="err" id="eNew"></div></form>
+</section>
+<div class="wrap" id="app" hidden>
+<nav id="nav" aria-label="Sections"><button id="navT" aria-expanded="false">Sections <span>▾</span></button><div class="navin" id="navin"></div></nav>
+<main id="main"><p>Loading…</p></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+.topic{margin:26px 0 8px;display:flex;justify-content:space-between;gap:10px;align-items:flex-end;flex-wrap:wrap;border-bottom:2px solid var(--g);padding-bottom:6px}
+.topic h3{margin:0}
+.qc{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px 16px;margin:10px 0;border-left:5px solid var(--ln)}
+.qc.done{border-left-color:var(--g)}
+.qc.skip{border-left-color:var(--na);opacity:.75}
+.qc .qh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.qc .qid{font-weight:700;color:var(--cu);font-size:13px}
+.qc .qt{font-size:17px;font-weight:600;line-height:1.35;margin:2px 0 6px}
+.opts{display:grid;gap:6px;margin:10px 0}
+.opts label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--ln);border-radius:8px;padding:10px 12px;cursor:pointer;min-height:44px}
+.opts label:has(input:checked){border-color:var(--g);background:var(--g2)}
+.opts input{margin-top:4px;accent-color:var(--g);width:18px;height:18px;flex:none}
+.skipb{border:1px solid var(--ln);background:var(--sf);border-radius:99px;padding:4px 12px;min-height:34px;font-size:13px;flex:none}
+.skipb[aria-pressed=true]{background:var(--sf2);font-weight:600}
+.secbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px 16px}
+.secbar.pend{background:var(--sf2)}
+.bar{height:8px;background:var(--sf2);border-radius:4px;overflow:hidden;flex:1;min-width:120px}
+.bar i{display:block;height:100%;background:var(--g)}
+.yn{display:inline-flex;border:1px solid var(--ln);border-radius:8px;overflow:hidden;margin:2px 4px 2px 0;flex-wrap:wrap}
+.yn button{border:0;background:var(--sf);padding:4px 10px;min-height:36px;font-size:13px}
+.yn button[aria-pressed=true]{background:var(--g2);color:var(--gd);font-weight:700}
+.yn button.n[aria-pressed=true]{background:var(--mab);color:var(--ma)}
+.ri{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;border-top:1px solid var(--ln);padding:12px 0}
+.ri:first-child{border-top:0}
+.ri>b{color:var(--cu)}
+</style>
+
+<style>
+.gr{display:flex;gap:4px;flex-wrap:wrap}
+.gr button{border:1px solid var(--ln);background:var(--sf);border-radius:8px;padding:6px 12px;min-height:40px;font-size:14px}
+.gr button[aria-pressed=true]{font-weight:700;border-width:2px}
+.gr .ok[aria-pressed=true]{background:var(--okb);color:var(--ok);border-color:var(--ok)}
+.gr .ofi[aria-pressed=true]{background:var(--ofb);color:var(--of);border-color:var(--of)}
+.gr .minor[aria-pressed=true]{background:var(--mib);color:var(--mi);border-color:var(--mi)}
+.gr .major[aria-pressed=true]{background:var(--mab);color:var(--ma);border-color:var(--ma)}
+.gr .na[aria-pressed=true]{background:var(--sf2);border-color:var(--na)}
+.rec{border-radius:10px;padding:10px 12px;background:var(--sf2);margin:8px 0;font-size:14px}
+.rec b{font-weight:700}
+.al{font-size:14px;margin:6px 0 0;padding-left:18px}
+.al li{margin:3px 0}
+.al .sig-x,.al .sig-s{color:var(--mi)}
+.al .sig-s{color:var(--ma);font-weight:600}
+.al .sig-p{color:var(--of)}
+.rep{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:clamp(16px,3vw,32px)}
+.rep table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 16px}
+.rep th{background:var(--g);color:#fff;text-align:left;padding:6px 8px;font-weight:600}
+.rep td{border-bottom:1px solid var(--ln);padding:6px 8px;vertical-align:top}
+.rep h2{margin-top:0}
+.rep h3{border-bottom:2px solid var(--g);padding-bottom:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0}
+.kpi{border-radius:12px;padding:12px;border:1px solid var(--ln)}
+.kpi b{display:block;font-size:32px;line-height:1}
+.kpi.major b{color:var(--ma)}.kpi.minor b{color:var(--mi)}.kpi.ofi b{color:var(--of)}.kpi.ok b{color:var(--ok)}
+.banner{border-left:5px solid var(--cu);background:var(--sf2);padding:10px 14px;border-radius:0 10px 10px 0;margin:10px 0}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;font-weight:600;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GL={ok:'Satisfactory',ofi:'OFI',minor:'Minor NC',major:'Major NC',na:'Not audited',chk:'Needs your grade'};
+let REPEAT={};
+let DATA,TP={},Q={},st,ui={view:'sec',sec:'A'};
+const keys=new Set(),timers={};let db=null,dl=null,dbOK=false;
+const KEYS=['meta','ans','grade','sec','cl','gap'];
+
+/* clauses */
+function parseCl(s){const out=[];if(!s)return out;for(let seg of String(s).split(/;|\n/)){seg=seg.trim();if(!seg)continue;if(/^ZIC-/.test(seg)){out.push({std:'ZIC',num:seg.slice(4),sub:''});continue}const m=seg.match(/^(.*?):\s*(.*)$/);if(!m)continue;let stds=[m[1].trim()];const mm=m[1].match(/^ISO\s+([\d,\s]+)$/);if(mm&&mm[1].includes(','))stds=mm[1].split(',').map(x=>'ISO '+x.trim());let last='';for(let r of m[2].split(',')){r=r.trim();if(!r)continue;if(/^[a-z]$/.test(r)){for(const sd of stds)out.push({std:sd,num:last,sub:r});continue}const p=r.match(/^([\d.]+)\s*([a-z])?$/);if(!p)continue;last=p[1];for(const sd of stds)out.push({std:sd,num:p[1],sub:p[2]||''})}}return out}
+function clInfo(c){const C=DATA.clauses;const k=c.std+'|'+c.num+(c.sub?' '+c.sub:'');if(C[k])return C[k].split('|');let n=c.num;while(n){if(C[c.std+'|'+n])return C[c.std+'|'+n].split('|');n=n.includes('.')?n.slice(0,n.lastIndexOf('.')):''}return['','']}
+const clCode=c=>c.std==='ZIC'?'ZIC-'+c.num:`${c.std}: ${c.num}${c.sub?' '+c.sub:''}`;
+const clList=s=>parseCl(s).map(c=>clCode(c)+(clInfo(c)[0]?' '+clInfo(c)[0]:''));
+const clHtml=s=>parseCl(s).map(c=>{const[t,d]=clInfo(c);return `<span class="cli" title="${esc(d)}"><b>${esc(clCode(c))}</b> ${esc(t)}</span>`}).join('');
+
+/* storage */
+const blank=()=>({meta:{report:'2026-12-29',lead:'',co:'',strengths:'',conclusion:'',recs:''},ans:{},grade:{},sec:{},cl:{},gap:{}});
+const lsGet=k=>{try{return localStorage.getItem('hra:'+k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem('hra:'+k,v)}catch(e){}};
+const lsDel=k=>{try{localStorage.removeItem('hra:'+k)}catch(e){}};
+const SB_URL='https://ylbicjmzaadeixthpyom.supabase.co',SB_KEY='sb_publishable_4N_LH2HBDNZ9nTho6PrabA__nITaM1Y';
+let sb=null,role=null,tok=null,tokExp=null,passes=[],newPass=null;
+function fix(){const b=blank();for(const k of KEYS)if(!st[k]||typeof st[k]!=='object')st[k]=b[k];st.meta=Object.assign(b.meta,st.meta)}
+function save(k){const v=JSON.stringify(st[k]);keys.add(k);clearTimeout(timers[k]);setSync('saving');
+  timers[k]=setTimeout(async()=>{const{error}=await sb.rpc('hra_save',{p_key:k,p_json:v,p_token:tok});if(error){setSync('err');if(/not allowed/.test(error.message))expired();}else{keys.delete(k);if(!keys.size)setSync()}},700)}
+function setSync(s){let c='#6fc28a',t='Saved';if(s==='saving'){c='#e0b040';t='Saving…'}else if(s==='err'){c='#e05a4a';t='Not saved. Check the connection.'}$('#sync').innerHTML=`<span class="dot" style="background:${c}"></span><span>${t}</span>`}
+async function loadAll(){
+  const{data,error}=await sb.rpc('hra_load',{p_token:tok});if(error)throw error;
+  if(!DATA)DATA=data.ref;if(!DATA)throw new Error('Audit data not found');REPEAT=DATA.repeat||{};
+  st=blank();for(const k in data.state){if(KEYS.includes(k))try{st[k]=JSON.parse(data.state[k])}catch(e){}}fix();const md=DATA.meta_default||{};if(!st.meta.lead)st.meta.lead=md.lead||'';if(!st.meta.co)st.meta.co=md.co||'';
+}
+function expired(){toast('Your access has ended. Sign in again.');signOut()}
+async function signOut(){if(role==='owner')await sb.auth.signOut();lsDel('tok');lsDel('tokExp');role=tok=null;DATA=null;location.hash='';location.reload()}
+/* logic */
+const A=id=>st.ans[id]||(st.ans[id]={});
+const answered=id=>{const a=st.ans[id];return !!a&&!a.skip&&(a.o!=null||(a.other||'').trim())};
+const skipped=id=>!!st.ans[id]?.skip;
+const pend=sid=>!!st.sec[sid];
+function secProg(s){let n=0,d=0,k=0;for(const t of s.topics)for(const q of t.qs){n++;if(answered(q.id))d++;else if(skipped(q.id))k++}return{n,d,k}}
+function sigs(t){const r={g:0,p:0,x:0,s:0,o:0,list:[]};for(const q of t.qs){const a=st.ans[q.id];if(!a||a.skip)continue;let sg=null;if(a.o!=null){sg=q.o[a.o][1];r[sg]++}else if((a.other||'').trim()){r.o++;sg='o'}if(sg)r.list.push({q,a,sg})}return r}
+function recommend(t){
+  const r=sigs(t),n=r.list.length;
+  if(!n)return{g:'na',why:'No answers recorded for this topic.'};
+  let g='ok',why='All recorded answers meet the requirement.';
+  if(r.s){g='major';why=`${r.s} answer${r.s>1?'s show':' shows'} a serious gap (requirement not met at all, or a safety or customer risk).`}
+  else if(r.x>=3){g='major';why=`${r.x} answers show gaps. Together they point to a systemic failure of the process.`}
+  else if(r.x){g='minor';why=`${r.x} answer${r.x>1?'s show':' shows'} a gap against the requirement.`}
+  else if(r.p>=2){g='minor';why=`${r.p} weak or partial answers in one topic. Taken together they show the process is not under control.`}
+  else if(r.p===1){g='ofi';why='One weak or partial answer. The requirement is met, but the practice can be improved.'}
+  if(r.o){why+=` ${r.o} answer${r.o>1?'s were':' was'} written in your own words, which the app cannot judge.`;if(g==='ok'){g='chk';why+=' Choose the grade yourself.'}}
+  if(REPEAT[t.code]&&(g==='minor'||g==='ofi'))why+=` This topic was raised before (${REPEAT[t.code]}). A Minor with the same cause within 12 months is graded Major (ZIC-PD-MR-002).`;
+  return{g,why};
+}
+const finalG=t=>st.grade[t.code]?.g||recommend(t).g;
+function draft(t){
+  const r=sigs(t),bad=r.list.filter(x=>x.sg!=='g'),cls=new Map();
+  for(const x of bad)for(const c of parseCl(x.q.cl))cls.set(clCode(c),c);
+  const req=[...cls.values()].map(c=>clCode(c)+' '+(clInfo(c)[0]||'')).join('; ');
+  const ev=r.list.map(x=>`${x.q.id}: ${ansText(x.q,x.a)}${x.a.ev?' Evidence: '+x.a.ev:''}`).join('\n');
+  const stmt=bad.length?`${t.title}: `+bad.map(x=>`${x.q.q.replace(/\?$/,'')}: ${ansText(x.q,x.a)}.`).join(' '):'';
+  return{req,ev,stmt};
+}
+const ansText=(q,a)=>a.o!=null?q.o[a.o][0]+((a.other||'').trim()?' ('+a.other.trim()+')':''):(a.other||'').trim();
+function fd(t){const g=st.grade[t.code]||{},d=draft(t);return{req:g.req??d.req,ev:g.ev??d.ev,stmt:g.stmt??d.stmt,act:g.act??t.act,owner:g.owner??'HR & Admin Supervisor'}}
+function addDays(ds,n){const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()+n);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}
+const due=g=>g==='major'?addDays(st.meta.report,15):g==='minor'?addDays(st.meta.report,45):'';
+function closRes(c){const m=st.cl[c]||{};if(m.d==null&&m.k==null&&m.b==null)return'Not checked';if(m.d===false||m.b===false)return'Not effective';if(m.d&&m.k&&m.b)return'Effective';if(m.d)return'Partly effective';return'Not checked'}
+const allTopics=()=>DATA.secs.flatMap(s=>s.topics.map(t=>({...t,sec:s})));
+
+/* render */
+function render(){renderNav();const m=$('#main');m.innerHTML=ui.view==='sec'?viewSec(DATA.secs.find(s=>s.id===ui.sec)):ui.view==='closures'?viewClos():ui.view==='gaps'?viewGaps():ui.view==='review'?viewReview():ui.view==='passes'?viewPasses():viewReport()}
+function renderNav(){
+  let h='<h3>Questions by session</h3>';
+  for(const s of DATA.secs){const p=secProg(s);h+=`<button class="nv ${pend(s.id)?'pend':''}" data-sec="${s.id}" aria-current="${ui.view==='sec'&&ui.sec===s.id}"><b>${s.id}</b><span>${esc(s.title)}</span><small>${pend(s.id)?'Later':p.d+p.k+'/'+p.n}</small></button>`}
+  const cn=DATA.closures.filter(c=>closRes(c[0])!=='Not checked').length,gn=DATA.gaps.filter((g,i)=>st.gap[i]?.s).length;
+  h+=`<h3>Checks</h3><button class="nv" data-go="closures" aria-current="${ui.view==='closures'}"><b>C</b><span>Earlier actions: effective?</span><small>${cn}/13</small></button><button class="nv" data-go="gaps" aria-current="${ui.view==='gaps'}"><b>D</b><span>Document gaps confirmed</span><small>${gn}/${DATA.gaps.length}</small></button>`;
+  h+=`${role==='owner'?`<h3>Access</h3><button class="nv" data-go="passes" aria-current="${ui.view==='passes'}"><b>⚿</b><span>Day passes</span><small></small></button>`:''}<h3>Results</h3><button class="nv" data-go="review" aria-current="${ui.view==='review'}"><b>1</b><span>Review and grade topics</span><small></small></button><button class="nv" data-go="report" aria-current="${ui.view==='report'}"><b>2</b><span>Report, actions, recommendations</span><small></small></button>`;
+  $('#navin').innerHTML=h;
+}
+function viewSec(s){
+  const p=secProg(s),P=pend(s.id);
+  let h=`<div class="meta">${esc(s.day)} · ${esc(s.time)} · With ${esc(s.with_)}</div><h2>${s.id} · ${esc(s.title)}</h2><p class="lead">Pick the answer closest to what you heard, add your own words when none fits, and skip what you did not ask. Nothing is graded here; you grade each topic at the end.</p>`;
+  h+=`<div class="secbar ${P?'pend':''}"><span class="bar"><i style="width:${(p.d+p.k)/p.n*100}%"></i></span><span class="meta">${p.d} answered · ${p.k} skipped · ${p.n-p.d-p.k} open</span><button class="btn sm" data-pend="${s.id}">${P?'Reopen this section':'Finish this section later'}</button></div>`;
+  if(P)return h+`<div class="card"><b>This section is set aside.</b> It is left out of the report and shown there as not yet audited. Reopen it when you have the answers, then open the report again.</div>`;
+  for(const t of s.topics){
+    h+=`<div class="topic"><h3>${t.code} · ${esc(t.title)}</h3><span class="meta">Ask: ${esc(t.who)} · Questionnaire ${t.covers.join(', ')}</span></div>`;
+    for(const q of t.qs){const a=st.ans[q.id]||{},sk=!!a.skip,dn=answered(q.id);
+      h+=`<div class="qc ${dn?'done':''} ${sk?'skip':''}" id="q-${q.id.replace('.','-')}"><div class="qh"><div><div class="qid">${q.id}</div><div class="qt">${esc(q.q)}</div>${clHtml(q.cl)}</div><button class="skipb" data-skip="${q.id}" aria-pressed="${sk}">${sk?'Skipped · undo':'Skip'}</button></div>`;
+      if(!sk){h+=`<div class="opts" role="radiogroup" aria-label="Answer for ${q.id}">${q.o.map((o,i)=>`<label><input type="radio" name="r-${q.id}" data-opt="${q.id}" value="${i}" ${a.o===i?'checked':''}><span>${esc(o[0])}</span></label>`).join('')}<label><input type="radio" name="r-${q.id}" data-opt="${q.id}" value="-1" ${a.own?'checked':''}><span>None of these: use my own words below</span></label></div>
+        <div class="row" style="align-items:flex-start"><div style="flex:1;min-width:220px"><label class="f" for="ot-${q.id}">Their answer in your words (optional, or instead of a choice)</label><textarea id="ot-${q.id}" data-other="${q.id}" rows="1">${esc(a.other||'')}</textarea></div><div style="flex:1;min-width:220px"><label class="f" for="ev-${q.id}">Evidence seen (record, sample, document)</label><textarea id="ev-${q.id}" data-ev="${q.id}" rows="1">${esc(a.ev||'')}</textarea></div></div>${a.o!=null||a.own?`<button class="btn lnk" data-clear="${q.id}">Clear the choice</button>`:''}`}
+      h+=`</div>`}
+  }
+  const i=DATA.secs.indexOf(s),n=DATA.secs[i+1];
+  return h+`<div class="row" style="margin-top:20px">${n?`<button class="btn pri" data-sec="${n.id}">Next: ${n.id} ${esc(n.title)}</button>`:`<button class="btn pri" data-go="closures">Next: earlier actions</button>`}</div>`;
+}
+const yn=(attr,id,f,v,opts)=>`<span class="yn">${opts.map(([l,val,c])=>`<button class="${c||''}" ${attr}="${id}" data-f="${f}" data-v="${val}" aria-pressed="${v===val}">${l}</button>`).join('')}</span>`;
+function viewClos(){
+  let h=`<h2>Earlier actions: are they effective?</h2><p class="lead">For each earlier HR finding, record the three checks. Effective needs all three Yes (ISO 9001: 10.2.1 d). Leave it blank if you did not check it.</p><div class="card">`;
+  for(const c of DATA.closures){const m=st.cl[c[0]]||{},r=closRes(c[0]),o=[['Yes',true],['No',false,'n']];
+    h+=`<div class="ri"><b>${c[0]}</b><div><div><b>${esc(c[1])}</b> <span class="gs ${r==='Effective'?'ok':r==='Not effective'?'major':r==='Partly effective'?'ofi':''}">${r}</span></div><div>${esc(c[2])}</div>${clHtml(c[3])}<div class="meta">Test: ${esc(c[5])}</div><div class="row" style="margin-top:6px">Really done? ${yn('data-cl',c[0],'d',m.d,o)} People know it? ${yn('data-cl',c[0],'k',m.k,o)} Not come back? ${yn('data-cl',c[0],'b',m.b,o)}</div><label class="f" for="cle-${c[0]}">Evidence seen</label><textarea id="cle-${c[0]}" data-cle="${c[0]}" rows="1">${esc(m.ev||'')}</textarea></div></div>`}
+  return h+`</div><button class="btn pri" data-go="gaps">Next: document gaps</button>`;
+}
+function viewGaps(){
+  let h=`<h2>Document gaps</h2><p class="lead">Gaps found in the HR procedures and forms before the audit. Mark what you confirmed against the current version. Confirmed gaps go into the report and the action list.</p><div class="card">`;
+  DATA.gaps.forEach((g,i)=>{const m=st.gap[i]||{};
+    h+=`<div class="ri"><b>${esc(g[0])}</b><div><div><b>${esc(g[1])}</b> <span class="meta">${esc(g[4])} priority</span></div><div>${esc(g[2])}</div>${clHtml(g[3])}<div style="margin-top:6px">${yn('data-gap',i,'s',m.s,[['Confirmed','c','n'],['Already corrected','f'],['Not confirmed','x'],['Not checked','']])}</div><label class="f" for="gn-${i}">Note</label><textarea id="gn-${i}" data-gapn="${i}" rows="1">${esc(m.n||'')}</textarea></div></div>`});
+  return h+`</div><button class="btn pri" data-go="review">Next: review and grade</button>`;
+}
+function viewReview(){
+  let h=`<h2>Review and grade each topic</h2><p class="lead">The app recommends a grade from the answers. Confirm it or choose another, then check the wording. Postponed sections are not shown.</p>`;
+  for(const s of DATA.secs){
+    if(pend(s.id)){h+=`<div class="card"><b>${s.id} · ${esc(s.title)}</b> <span class="gs">Set aside for later</span></div>`;continue}
+    h+=`<h3>${s.id} · ${esc(s.title)}</h3>`;
+    for(const t of s.topics){const rc=recommend(t),G=st.grade[t.code]||{},fg=finalG(t),r=sigs(t),f=fd(t);
+      h+=`<div class="card" id="rv-${t.code}"><div class="row" style="justify-content:space-between"><b>${t.code} · ${esc(t.title)}</b><span class="gs ${fg}">${GL[fg]}${G.g?'':' (recommended)'}</span></div>`;
+      h+=r.list.length?`<ul class="al">${r.list.map(x=>`<li class="sig-${x.sg}"><b>${x.q.id}</b> ${esc(ansText(x.q,x.a))}</li>`).join('')}</ul>`:'<p class="meta">No answers recorded.</p>';
+      const sk=t.qs.filter(q=>skipped(q.id)).length,op=t.qs.filter(q=>!answered(q.id)&&!skipped(q.id)).length;if(sk||op)h+=`<p class="meta">${sk} skipped · ${op} not answered</p>`;
+      h+=`<div class="rec"><b>Recommended: ${GL[rc.g]}.</b> ${esc(rc.why)}</div><div class="gr" role="group" aria-label="Grade for ${t.code}">${['ok','ofi','minor','major','na'].map(g=>`<button class="${g}" data-grade="${t.code}" data-g="${g}" aria-pressed="${fg===g}">${GL[g]}</button>`).join('')}${G.g?`<button class="btn lnk" data-grade="${t.code}" data-g="">Use the recommendation</button>`:''}</div>`;
+      if(['ofi','minor','major'].includes(fg)){
+        h+=`<label class="f" for="rq-${t.code}">Requirement</label><textarea id="rq-${t.code}" data-gf="${t.code}" data-f="req" rows="2">${esc(f.req)}</textarea><label class="f" for="re-${t.code}">Objective evidence</label><textarea id="re-${t.code}" data-gf="${t.code}" data-f="ev" rows="3">${esc(f.ev)}</textarea><label class="f" for="rs-${t.code}">${fg==='ofi'?'Observation':'Statement of nonconformity'}</label><textarea id="rs-${t.code}" data-gf="${t.code}" data-f="stmt" rows="3">${esc(f.stmt)}</textarea><label class="f" for="ra-${t.code}">${fg==='ofi'?'Recommendation':'Corrective action expected'}</label><textarea id="ra-${t.code}" data-gf="${t.code}" data-f="act" rows="2">${esc(f.act)}</textarea>${fg!=='ofi'?`<div class="row"><div style="flex:1;min-width:200px"><label class="f" for="ro-${t.code}">Owner (job title)</label><input type="text" id="ro-${t.code}" data-gf="${t.code}" data-f="owner" value="${esc(f.owner)}"></div><div class="meta" style="align-self:flex-end;padding-bottom:10px">Close by ${due(fg)}</div></div>`:''}`;
+      }
+      h+=`</div>`}
+  }
+  return h+`<button class="btn pri" data-go="report">Open the report</button>`;
+}
+
+/* report model */
+function model(){
+  const T=allTopics(),act=T.filter(t=>!pend(t.sec.id)),pendS=DATA.secs.filter(s=>pend(s.id));
+  const F=[],O=[],S=[],NA=[],CK=[];
+  for(const t of act){const g=finalG(t);if(g==='minor'||g==='major')F.push({t,g,...fd(t)});else if(g==='ofi')O.push({t,...fd(t)});else if(g==='ok')S.push(t);else if(g==='chk')CK.push(t);else NA.push(t)}
+  F.sort((a,b)=>(b.g==='major')-(a.g==='major'));
+  const C=DATA.closures.map(c=>({c,r:closRes(c[0]),ev:st.cl[c[0]]?.ev||''}));
+  const Gp=DATA.gaps.map((g,i)=>({g,i,s:st.gap[i]?.s||'',n:st.gap[i]?.n||''})).filter(x=>x.s==='c');
+  const AL=[];
+  F.forEach((f,i)=>AL.push({ref:`F${i+1}`,topic:f.t.code+' '+f.t.title,action:'Find the root cause with 5 Whys, then: '+f.act,owner:f.owner,due:due(f.g),grade:GL[f.g]}));
+  C.filter(x=>x.r==='Not effective').forEach(x=>AL.push({ref:x.c[0],topic:'Earlier finding '+x.c[1],action:'Reopen the corrective action, redo the root cause and verify effectiveness on new records before closing',owner:'HR & Admin Supervisor with QA Officer',due:addDays(st.meta.report,15),grade:'Reopened'}));
+  Gp.forEach(x=>{const covered=F.some(f=>f.t.qs.some(q=>q.id===x.g[0]));AL.push({ref:'D'+(x.i+1),topic:x.g[1],action:'Correct: '+x.g[2],owner:'HR Specialist with Document Controller',due:covered?'With the finding above':addDays(st.meta.report,45),grade:'Document gap'})});
+  const auto=[];
+  O.forEach(o=>auto.push(`${o.t.code} ${o.t.title}: ${o.act}`));
+  const ne=C.filter(x=>x.r==='Not effective').length,pe=C.filter(x=>x.r==='Partly effective').length;
+  if(ne+pe)auto.push(`QA: ${ne+pe} earlier HR actions were closed without being fully effective. Add an effectiveness check with evidence and interviews before any CAPA is closed in Enspekt (ISO 9001: 10.2.1 d).`);
+  if(F.some(f=>['B2','B3','D3'].includes(f.t.code)))auto.push('HR and QA: competence (job descriptions, skill matrix, training effectiveness) keeps coming back in audits. Treat it as one improvement project with a named owner and monthly review in the management meeting.');
+  if(F.some(f=>f.t.code==='A5')||F.some(f=>f.t.code==='E4')||F.some(f=>f.t.code==='F3'))auto.push('Safety: no operator, own or rental, may start licensed or certified work without a check on the day. Make it part of the shift start.');
+  const interim=pendS.length>0||NA.length>0||CK.length>0;
+  return{F,O,S,NA,CK,C,Gp,AL,auto,pendS,interim,T:act};
+}
+function viewReport(){
+  const M=model(),c={major:M.F.filter(f=>f.g==='major').length,minor:M.F.filter(f=>f.g==='minor').length};
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="meta">The report is rebuilt each time you open it from your latest answers and grades.</span><div class="row"><button class="btn pri" data-xls="1">Download Excel</button><button class="btn" data-html="1">Download report (HTML, prints well)</button><button class="btn" data-copy="1">Copy as text</button></div></div><div class="rep" id="rep">`;
+  h+=repHtml(M,c);
+  h+=`</div><div class="card"><h3 style="margin-top:0">Your input to the report</h3><label class="f" for="m-str">Strengths</label><textarea id="m-str" data-meta="strengths" rows="3" placeholder="${esc(M.S.length?'Satisfactory topics: '+M.S.map(t=>t.code+' '+t.title).join(', '):'')}">${esc(st.meta.strengths)}</textarea><label class="f" for="m-con">Overall conclusion</label><textarea id="m-con" data-meta="conclusion" rows="3">${esc(st.meta.conclusion)}</textarea><label class="f" for="m-rec">Further recommendations</label><textarea id="m-rec" data-meta="recs" rows="3">${esc(st.meta.recs)}</textarea><div class="row"><div><label class="f" for="m-rep">Report date</label><input type="date" id="m-rep" data-meta="report" value="${esc(st.meta.report)}"></div></div><button class="btn sm" data-go="report" style="margin-top:10px">Update the report</button></div>`;
+  return h;
+}
+function repHtml(M,c){
+  const e=esc;let h=`<h2>Internal audit report: HR & Admin${M.interim?' (interim)':''}</h2>`;
+  if(M.interim)h+=`<div class="banner"><b>Interim report.</b> ${M.pendS.length?'Not yet audited: '+M.pendS.map(s=>s.id+' '+e(s.title)).join('; ')+'. ':''}${M.NA.length?'Topics with no answers: '+M.NA.map(t=>t.code).join(', ')+'. ':''}${M.CK.length?'Topics still to be graded: '+M.CK.map(t=>t.code).join(', ')+'. ':''}Regenerate the report when these are complete.</div>`;
+  h+=`<table class="stack"><tbody>${[['Department','HR & Admin'],['Audit dates','21 and 22 December 2026'],['Lead auditor',st.meta.lead],['Co-auditor',st.meta.co],['Auditees','HR & Admin Supervisor, HR Specialist, HR & Admin Assistant, sampled employees'],['Scope','Recruitment, onboarding, job descriptions, skill matrix, training and awareness, medical fitness, employee services, rental manpower'],['Criteria','ISO 9001:2015, ISO 14001:2015, ISO 45001:2018, VDA 6.3 (6.3.1 to 6.3.3), HR procedures, ZIC-PD-MR-002 Rev 2'],['Report date',addDays(st.meta.report,0)]].map(([a,b])=>`<tr><td style="width:180px"><b>${a}</b></td><td>${e(b)}</td></tr>`).join('')}</tbody></table>`;
+  h+=`<h3>Summary</h3><div class="kpis"><div class="kpi major"><b>${c.major}</b>Major NC</div><div class="kpi minor"><b>${c.minor}</b>Minor NC</div><div class="kpi ofi"><b>${M.O.length}</b>OFI</div><div class="kpi ok"><b>${M.S.length}</b>Topics satisfactory</div></div>`;
+  if(st.meta.conclusion)h+=`<p>${e(st.meta.conclusion)}</p>`;
+  h+=`<h3>Strengths</h3><p>${e(st.meta.strengths||(M.S.length?'Topics found satisfactory: '+M.S.map(t=>t.code+' '+t.title).join(', ')+'.':'None recorded.'))}</p>`;
+  h+=`<h3>Findings</h3>`+(M.F.length?`<div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Grade</th><th>Topic</th><th>Requirement</th><th>Objective evidence</th><th>Statement</th></tr></thead><tbody>${M.F.map((f,i)=>`<tr><td>F${i+1}</td><td><span class="gs ${f.g}">${GL[f.g]}</span></td><td>${e(f.t.code+' '+f.t.title)}</td><td>${e(f.req)}</td><td style="white-space:pre-line">${e(f.ev)}</td><td>${e(f.stmt)}</td></tr>`).join('')}</tbody></table></div>`:'<p>No nonconformities.</p>');
+  h+=`<h3>Earlier actions</h3><div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Earlier finding</th><th>Problem</th><th>Result</th><th>Evidence</th></tr></thead><tbody>${M.C.map(x=>`<tr><td>${x.c[0]}</td><td>${e(x.c[1])}</td><td>${e(x.c[2])}</td><td><b>${x.r}</b></td><td>${e(x.ev)}</td></tr>`).join('')}</tbody></table></div>`;
+  if(M.Gp.length)h+=`<h3>Document gaps confirmed</h3><div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Document</th><th>Gap</th><th>Clause</th></tr></thead><tbody>${M.Gp.map(x=>`<tr><td>D${x.i+1}</td><td>${e(x.g[1])}</td><td>${e(x.g[2])}${x.n?' · '+e(x.n):''}</td><td>${e(clList(x.g[3]).join('; '))}</td></tr>`).join('')}</tbody></table></div>`;
+  h+=`<h3>Action list</h3>`+(M.AL.length?`<div class="scroll"><table class="stack"><thead><tr><th>Ref.</th><th>Type</th><th>Topic</th><th>Action</th><th>Owner</th><th>Close by</th></tr></thead><tbody>${M.AL.map(a=>`<tr><td>${a.ref}</td><td>${e(a.grade)}</td><td>${e(a.topic)}</td><td>${e(a.action)}</td><td>${e(a.owner)}</td><td>${e(a.due)}</td></tr>`).join('')}</tbody></table></div><p class="meta">Each Major closes within 15 calendar days and each Minor within 45 (ZIC-PD-MR-002). Closure needs evidence that the action works, not only a new form.</p>`:'<p>No actions.</p>');
+  const recs=[...M.auto,...(st.meta.recs?st.meta.recs.split('\n').filter(Boolean):[])];
+  h+=`<h3>Opportunities for improvement and recommendations</h3>`+(recs.length?`<ol>${recs.map(r=>`<li>${e(r)}</li>`).join('')}</ol>`:'<p>None.</p>');
+  h+=`<p class="meta">The audit is based on samples, so other gaps may exist. Prepared by ${e(st.meta.co)} · Approved by ${e(st.meta.lead)}</p>`;
+  return h;
+}
+
+/* events */
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200)}
+function go(v,sec){ui.view=v;if(sec)ui.sec=sec;const h=v==='sec'?'s-'+ui.sec:v;if(location.hash!=='#'+h)history.replaceState(null,'','#'+h);$('#nav').classList.add('shut');render();scrollTo(0,0)}
+function fromHash(){const h=location.hash.slice(1);if(h.startsWith('s-')&&DATA.secs.some(s=>s.id===h.slice(2))){ui.view='sec';ui.sec=h.slice(2)}else if(['closures','gaps','review','report','passes'].includes(h))ui.view=h}
+const reQ=id=>{const el=document.getElementById('q-'+id.replace('.','-'));if(!el)return;const s=DATA.secs.find(s=>s.id===ui.sec);const t=s.topics.find(t=>t.qs.some(q=>q.id===id));const tmp=document.createElement('div');const full=viewSec(s);tmp.innerHTML=full;const n=tmp.querySelector('#q-'+id.replace('.','-'));if(n)el.replaceWith(n);renderNav();document.querySelector('.secbar').replaceWith(tmp.querySelector('.secbar'))};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(b.id==='navT'){$('#nav').classList.toggle('shut');return}
+  if(d.go){go(d.go);return}
+  if(d.sec){go('sec',d.sec);return}
+  if(d.pend){st.sec[d.pend]=!st.sec[d.pend];save('sec');render();return}
+  if(d.skip){const a=A(d.skip);a.skip=!a.skip;save('ans');reQ(d.skip);return}
+  if(d.clear){const a=A(d.clear);delete a.o;a.own=false;save('ans');reQ(d.clear);return}
+  if(d.grade!=null&&d.g!=null){const g=st.grade[d.grade]||(st.grade[d.grade]={});if(d.g)g.g=d.g;else delete g.g;save('grade');const y=scrollY;render();scrollTo(0,y);return}
+  const val=d.v==='true'?true:d.v==='false'?false:d.v;
+  if(d.cl){const m=st.cl[d.cl]||(st.cl[d.cl]={});m[d.f]=m[d.f]===val?null:val;save('cl');const y=scrollY;render();scrollTo(0,y);return}
+  if(d.gap!=null){const m=st.gap[d.gap]||(st.gap[d.gap]={});m.s=m.s===val?'':val;save('gap');const y=scrollY;render();scrollTo(0,y);return}
+  if(d.xls){exportXls();return}
+  if(d.html){saveFile('HR and Admin audit report.html',reportDoc());return}
+  if(d.copy){navigator.clipboard?.writeText($('#rep').innerText).then(()=>toast('Report copied'),()=>toast('Copy was blocked'));return}
+});
+document.addEventListener('change',e=>{const x=e.target,d=x.dataset;
+  if(d.opt){const a=A(d.opt);const v=+x.value;if(v<0){delete a.o;a.own=true}else{a.o=v;a.own=false}a.skip=false;save('ans');reQ(d.opt);if(v<0)document.getElementById('ot-'+d.opt)?.focus()}
+  if(x.id==='m-rep'){render()}});
+document.addEventListener('input',e=>{const x=e.target,d=x.dataset;
+  if(d.other){A(d.other).other=x.value;save('ans');x.closest('.qc')?.classList.toggle('done',answered(d.other));return}
+  if(d.ev){A(d.ev).ev=x.value;save('ans');return}
+  if(d.gf){(st.grade[d.gf]||(st.grade[d.gf]={}))[d.f]=x.value;save('grade');return}
+  if(d.cle){(st.cl[d.cle]||(st.cl[d.cle]={})).ev=x.value;save('cl');return}
+  if(d.gapn!=null){(st.gap[d.gapn]||(st.gap[d.gapn]={})).n=x.value;save('gap');return}
+  if(d.meta){st.meta[d.meta]=x.value;save('meta');return}});
+addEventListener('hashchange',()=>{fromHash();render()});
+
+/* export */
+async function saveFile(name,data){const blob=data instanceof Blob?data:new Blob([data],{type:name.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'text/html'});const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Downloaded: '+name)}
+function reportDoc(){const M=model(),c={major:M.F.filter(f=>f.g==='major').length,minor:M.F.filter(f=>f.g==='minor').length};
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>HR & Admin internal audit report</title><style>body{font:11pt/1.45 Arial,sans-serif;color:#1d2124;max-width:1000px;margin:24px auto;padding:0 20px}h2{font-size:20pt}h3{font-size:13pt;color:#4a7c59;border-bottom:2px solid #4a7c59;padding-bottom:3px;margin-top:22px}table{width:100%;border-collapse:collapse;margin:6px 0 14px;font-size:10pt}th{background:#4a7c59;color:#fff;text-align:left;padding:5px 7px}td{border:1px solid #ccc;padding:5px 7px;vertical-align:top}.kpis{display:flex;gap:10px}.kpi{border:1px solid #ccc;border-radius:6px;padding:8px 14px}.kpi b{display:block;font-size:20pt}.gs{font-weight:bold}.banner{border-left:5px solid #c4631f;background:#f3f3f3;padding:8px 12px}.meta{color:#666;font-size:9pt}@media print{h3{break-after:avoid}tr{break-inside:avoid}}</style></head><body>${repHtml(M,c)}</body></html>`}
+const FILL={'Satisfactory':'C6EFCE','OFI':'DDEBF7','Minor NC':'FCE4D6','Major NC':'F4B6B6'};
+function sheet(rows,w,gc){const ws=XLSX.utils.aoa_to_sheet(rows),rg=XLSX.utils.decode_range(ws['!ref']),bd={style:'thin',color:{rgb:'BFBFBF'}};
+  for(let R=0;R<=rg.e.r;R++)for(let C=0;C<=rg.e.c;C++){const a=XLSX.utils.encode_cell({r:R,c:C});if(!ws[a])ws[a]={t:'s',v:''};const s={font:{name:'Arial',sz:10},alignment:{wrapText:true,vertical:'top'},border:{top:bd,bottom:bd,left:bd,right:bd}};
+    if(R===0){s.font={name:'Arial',sz:10,bold:true,color:{rgb:'FFFFFF'}};s.fill={fgColor:{rgb:'4A7C59'}}}else if(C===gc&&FILL[ws[a].v]){s.fill={fgColor:{rgb:FILL[ws[a].v]}};s.font.bold=true}else if(C===0)s.fill={fgColor:{rgb:'D6EAD0'}};ws[a].s=s}
+  ws['!cols']=w.map(x=>({wch:x}));return ws}
+async function exportXls(){
+  if(typeof XLSX==='undefined'){toast('The Excel builder is still loading. Try again in a moment.');return}
+  const M=model(),wb=XLSX.utils.book_new(),add=(n,r,w,g)=>XLSX.utils.book_append_sheet(wb,sheet(r,w,g),n);
+  add('Summary',[['Item','Value'],['Department','HR & Admin'],['Audit dates','21 and 22 December 2026'],['Lead auditor',st.meta.lead],['Co-auditor',st.meta.co],['Report date',addDays(st.meta.report,0)],['Report status',M.interim?'Interim':'Final'],['Not yet audited',M.pendS.map(s=>s.id+' '+s.title).join('; ')],['Major NC',M.F.filter(f=>f.g==='major').length],['Minor NC',M.F.filter(f=>f.g==='minor').length],['OFI',M.O.length],['Satisfactory topics',M.S.length],['Strengths',st.meta.strengths],['Conclusion',st.meta.conclusion]],[24,90]);
+  add('Findings',[['No.','Grade','Topic','Requirement','Objective evidence','Statement','Corrective action expected','Owner','Close by'],...M.F.map((f,i)=>['F'+(i+1),GL[f.g],f.t.code+' '+f.t.title,f.req,f.ev,f.stmt,f.act,f.owner,due(f.g)])],[5,11,28,40,50,50,44,20,13],1);
+  add('Action list',[['Ref.','Type','Topic','Action','Owner','Close by','Status'],...M.AL.map(a=>[a.ref,a.grade,a.topic,a.action,a.owner,a.due,'Open'])],[7,14,30,60,26,16,10],1);
+  add('Recommendations',[['No.','Recommendation'],...[...M.auto,...(st.meta.recs?st.meta.recs.split('\n').filter(Boolean):[])].map((r,i)=>[i+1,r])],[5,110]);
+  add('Topic grades',[['Topic','Title','Section','Answered','Skipped','Recommended','Final grade','Reason'],...allTopics().map(t=>{const rc=recommend(t);return[t.code,t.title,pend(t.sec.id)?'Not yet audited':t.sec.title,t.qs.filter(q=>answered(q.id)).length,t.qs.filter(q=>skipped(q.id)).length,GL[rc.g],pend(t.sec.id)?'':GL[finalG(t)],rc.why]})],[7,32,30,9,9,14,14,70],6);
+  add('All answers',[['No.','Topic','Question','Clause and requirement','Answer','Own words','Evidence','Status'],...allTopics().flatMap(t=>t.qs.map(q=>{const a=st.ans[q.id]||{};return[q.id,t.code+' '+t.title,q.q,clList(q.cl).join('; '),a.o!=null?q.o[a.o][0]:'',a.other||'',a.ev||'',pend(t.sec.id)?'Section later':a.skip?'Skipped':answered(q.id)?'Answered':'Open']}))],[7,26,50,40,40,34,34,12]);
+  add('Earlier actions',[['No.','Earlier finding','Problem','Really done?','People know it?','Not come back?','Result','Evidence'],...DATA.closures.map(c=>{const m=st.cl[c[0]]||{},y=v=>v===true?'Yes':v===false?'No':'';return[c[0],c[1],c[2],y(m.d),y(m.k),y(m.b),closRes(c[0]),m.ev||'']})],[5,30,40,10,10,10,15,40]);
+  const gs={c:'Confirmed',f:'Already corrected',x:'Not confirmed'};
+  add('Document gaps',[['No.','Ask at','Document','Gap','Clause','Priority','Status','Note'],...DATA.gaps.map((g,i)=>{const m=st.gap[i]||{};return['D'+(i+1),g[0],g[1],g[2],clList(g[3]).join('; '),g[4],gs[m.s]||'Not checked',m.n||'']})],[5,8,30,50,40,9,16,30]);
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  await saveFile(`HR and Admin audit report ${M.interim?'interim':'final'}.xlsx`,new Uint8Array(out));
+}
+
+/* passes */
+function viewPasses(){
+  const now=Date.now(),st_=p=>p.revoked?'Revoked':p.used_at?(new Date(p.expires_at)>now?'In use':'Ended'):(new Date(p.expires_at)>now?'Not used yet':'Expired');
+  const f=d=>new Date(d).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  let h=`<h2>Day passes</h2><p class="lead">Each pass opens the audit once, on one device, until it ends (at most 24 hours from when you create it). Give it only to the person named.</p><form class="card" id="fMk"><div class="row"><div style="flex:2;min-width:200px"><label class="f" for="pl">Who is it for (job title or name)</label><input type="text" id="pl" placeholder="e.g. Co-auditor, QA Officer"></div><div style="flex:1;min-width:140px"><label class="f" for="ph">Valid for</label><select id="ph">${[2,4,8,12,24].map(x=>`<option value="${x}" ${x===12?'selected':''}>${x} hours</option>`).join('')}</select></div></div><button class="btn pri" type="submit" style="margin-top:12px">Create day pass</button></form>`;
+  if(newPass)h+=`<div class="card" style="border-color:var(--g)"><b>New day pass for ${esc(newPass.label||'guest')}</b><div class="code">${esc(newPass.code)}</div><div class="meta">Valid until ${f(newPass.expires_at)}. It is shown only now: copy it before you leave this page.</div><div class="row" style="margin-top:8px"><button class="btn sm" data-cp="1">Copy code</button><button class="btn sm" data-cpl="1">Copy code with link</button></div></div>`;
+  h+=`<div class="card"><table class="stack" style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="text-align:left">For</th><th style="text-align:left">Created</th><th style="text-align:left">Ends</th><th style="text-align:left">Status</th><th></th></tr></thead><tbody>${passes.length?passes.map(p=>{const s=st_(p);return `<tr><td>${esc(p.label||'—')}</td><td>${f(p.created_at)}</td><td>${f(p.expires_at)}</td><td><b>${s}</b></td><td>${['Not used yet','In use'].includes(s)?`<button class="btn sm" data-rv="${esc(p.id)}">Revoke</button>`:''}</td></tr>`}).join(''):'<tr><td colspan="5" class="meta">No passes yet.</td></tr>'}</tbody></table></div>`;
+  return h;
+}
+async function loadPasses(){const{data}=await sb.rpc('hra_pass_list');passes=data||[]}
+document.addEventListener('submit',async e=>{
+  if(e.target.id==='fMk'){e.preventDefault();const{data,error}=await sb.rpc('hra_pass_create',{p_label:$('#pl').value.trim(),p_hours:+$('#ph').value});if(error){toast(error.message);return}newPass=data;await loadPasses();render()}
+});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.cp)navigator.clipboard?.writeText(newPass.code).then(()=>toast('Code copied'));
+  if(d.cpl)navigator.clipboard?.writeText(`HR audit: ${location.origin+location.pathname}\nDay pass: ${newPass.code} (one use, valid until ${new Date(newPass.expires_at).toLocaleString('en-GB')})`).then(()=>toast('Copied'));
+  if(d.rv){await sb.rpc('hra_pass_revoke',{p_id:d.rv});await loadPasses();render();toast('Pass revoked')}
+  if(b.id==='out')signOut();
+  if(b.id==='reload'){await loadAll();render();toast('Up to date')}
+});
+
+/* start */
+async function enter(){
+  try{await loadAll()}catch(e){if(tok){lsDel('tok');tok=null}showLogin(e.message||'Could not open the audit');return}
+  if(role==='owner')await loadPasses();
+  $('#login').hidden=true;$('#app').hidden=false;['reload','out','repbtn'].forEach(i=>$('#'+i).hidden=false);
+  $('#who').textContent=role==='owner'?'Owner':'Day pass until '+new Date(tokExp).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  if(role==='guest'){const ms=new Date(tokExp)-Date.now();setTimeout(expired,Math.max(0,ms))}
+  if(innerWidth<=800)$('#nav').classList.add('shut');
+  fromHash();render();setSync();
+}
+function showLogin(msg){$('#app').hidden=true;$('#login').hidden=false;if(msg)$('#eOwner').textContent=msg;$('#sync').innerHTML=''}
+async function start(){
+  if(!window.supabase){document.body.insertAdjacentHTML('beforeend','<p style="padding:20px">The sign-in library did not load. Check the connection and reload.</p>');return}
+  sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,detectSessionInUrl:true}});
+  sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){$('#app').hidden=true;$('#login').hidden=false;$('#fNew').hidden=false}});
+  const{data:{session}}=await sb.auth.getSession();
+  tok=lsGet('tok');tokExp=lsGet('tokExp');if(tokExp&&new Date(tokExp)<=new Date()){lsDel('tok');lsDel('tokExp');tok=null}
+  const{data:w}=await sb.rpc('hra_whoami',{p_token:tok});
+  role=w?.role||null;
+  if(role){enter();return}
+  if(session)showLogin('This account is not allowed to open the audit.');else showLogin('');
+}
+$('#fOwner').addEventListener('submit',async e=>{e.preventDefault();$('#eOwner').textContent='';
+  const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+  if(error){$('#eOwner').textContent=error.message;return}
+  const{data:w}=await sb.rpc('hra_whoami',{p_token:null});role=w?.role;if(role!=='owner'){$('#eOwner').textContent='This account is not allowed to open the audit.';await sb.auth.signOut();return}enter()});
+$('#signup').addEventListener('click',async()=>{const em=$('#em').value.trim(),pw=$('#pw').value;if(!em||pw.length<10){$('#eOwner').textContent='Enter your email and a password of at least 10 characters first.';return}
+  const{error}=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
+  $('#eOwner').innerHTML=error?esc(error.message):'<span class="ok">Check your email and confirm the account, then sign in here.</span>'});
+$('#forgot').addEventListener('click',async()=>{const em=$('#em').value.trim();if(!em){$('#eOwner').textContent='Enter your email first.';return}
+  const{error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$('#eOwner').innerHTML=error?esc(error.message):'<span class="ok">If the account exists, a reset link is on its way.</span>'});
+$('#fNew').addEventListener('submit',async e=>{e.preventDefault();const np=$('#np').value;if(np.length<10){$('#eNew').textContent='Use at least 10 characters.';return}
+  const{error}=await sb.auth.updateUser({password:np});if(error){$('#eNew').textContent=error.message;return}$('#fNew').hidden=true;toast('Password saved');location.hash='';start()});
+$('#fPass').addEventListener('submit',async e=>{e.preventDefault();$('#ePass').textContent='';
+  const{data,error}=await sb.rpc('hra_redeem',{p_code:$('#pc').value.replace(/[^A-Za-z0-9]/g,'').toUpperCase()});
+  if(error){$('#ePass').textContent=error.message;return}
+  tok=data.token;tokExp=data.expires_at;lsSet('tok',tok);lsSet('tokExp',tokExp);role='guest';enter()});
+start();
+}
+</script>
+</body>
+</html>
